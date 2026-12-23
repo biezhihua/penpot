@@ -19,9 +19,9 @@
  {:id "tokens-starter-kit"
   :name "Design tokens starter kit"
   :file-uri "https://raw.githubusercontent.com/penpot/penpot-files/refs/heads/main/Tokens%20starter%20kit%20v3.penpot"}
- {:id "material-design-3"
-  :name "Material Design 3"
-  :file-uri "https://raw.githubusercontent.com/penpot/penpot-files/refs/heads/main/Material%20Design%203.penpot"}
+ {:id "webdesign-layouts"
+  :name "Webdesign layouts"
+  :file-uri "https://raw.githubusercontent.com/penpot/penpot-files/refs/heads/main/Webdesign%20layouts%20Library%20(v2.1).penpot"}
  {:id "black-white-mobile-templates"
   :name "Black & White Mobile Templates"
   :file-uri "https://raw.githubusercontent.com/penpot/penpot-files/refs/heads/main/Black-&-White-Mobile-Templates.penpot"}
