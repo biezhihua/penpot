@@ -19,6 +19,9 @@
  {:id "tokens-starter-kit"
   :name "Design tokens starter kit"
   :file-uri "https://raw.githubusercontent.com/penpot/penpot-files/refs/heads/main/Tokens%20starter%20kit%20v3.penpot"}
+ {:id "shadcn-ui"
+  :name "shadcn/ui components"
+  :file-uri "https://raw.githubusercontent.com/penpot/penpot-files/refs/heads/main/shadcn_ui%20for%20Penpot.penpot"}
  {:id "webdesign-layouts"
   :name "Webdesign layouts"
   :file-uri "https://raw.githubusercontent.com/penpot/penpot-files/refs/heads/main/Webdesign%20layouts%20Library%20(v2.1).penpot"}
