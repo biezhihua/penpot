@@ -22,6 +22,19 @@
     "image/gif"
     "image/svg+xml"})
 
+(def bmp-image-types
+  "BMP mime variants accepted as upload input. They are converted to
+  lossless PNG on upload and never stored as-is."
+  #{"image/bmp"
+    "image/x-ms-bmp"
+    "image/x-bmp"
+    "image/x-windows-bmp"})
+
+(def uploadable-image-types
+  "Image types accepted on upload: the stored image types plus the BMP
+  variants that are normalized to PNG before storage."
+  (into image-types bmp-image-types))
+
 (def tempfile-types
   (conj image-types "application/pdf" "application/zip"))
 
@@ -110,7 +123,7 @@
 
 (defn strip-image-extension
   [filename]
-  (let [image-extensions-re #"(\.png)|(\.jpg)|(\.jpeg)|(\.webp)|(\.gif)|(\.svg)$"]
+  (let [image-extensions-re #"(\.png|\.jpg|\.jpeg|\.webp|\.gif|\.svg|\.bmp|\.dib)$"]
     (str/replace filename image-extensions-re "")))
 
 (def ^:private font-variant-tokens

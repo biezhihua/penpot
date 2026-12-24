@@ -72,13 +72,16 @@
       (when-not (str/empty? clean)
         clean))))
 
-(def ^:private simplemagic-aliases
-  "Spellings reported by `ContentInfoUtil` that differ from the Penpot
-  vocabulary in `app.common.media`. Single place to extend when the
-  magic database gains new spellings."
+(def ^:private mtype-aliases
+  "Spellings reported by `ContentInfoUtil` or declared by clients that
+  differ from the Penpot vocabulary in `app.common.media`. Single place
+  to extend when the magic database or browsers gain new spellings."
   {"image/x-png"                "image/png"
    "image/x-jpeg"               "image/jpeg"
    "image/jpg"                  "image/jpeg"
+   "image/x-ms-bmp"             "image/bmp"
+   "image/x-bmp"                "image/bmp"
+   "image/x-windows-bmp"        "image/bmp"
    "application/x-font-ttf"     "font/ttf"
    "application/x-font-otf"     "font/otf"
    "application/font-sfnt"      "font/ttf"
@@ -86,6 +89,13 @@
    "application/font-woff"      "font/woff"
    "application/x-font-woff2"   "font/woff2"
    "application/font-woff2"     "font/woff2"})
+
+(defn- canonical-mtype
+  "Normalize a mime string and resolve known spelling aliases so
+  declared and sniffed types compare in the same vocabulary."
+  [mtype]
+  (when-let [normalized (normalize-mtype mtype)]
+    (get mtype-aliases normalized normalized)))
 
 (def ^:private magic-name->mtype
   "The magic database knows TrueType and OpenType by name but reports
@@ -228,7 +238,7 @@
         (if (some? info)
           (let [raw (normalize-mtype (.getMimeType info))]
             (if (some? raw)
-              (get simplemagic-aliases raw raw)
+              (get mtype-aliases raw raw)
               (get magic-name->mtype (.getName info))))
           (get four-cc->mtype (read-four-cc path)))))
     (catch Exception _ nil)))
@@ -254,9 +264,9 @@
                 (svg-file? path)))))
 
 (defn check-media-type
-  ([upload] (check-media-type upload cm/image-types))
+  ([upload] (check-media-type upload cm/uploadable-image-types))
   ([upload allowed]
-   (let [declared (normalize-mtype (:mtype upload))
+   (let [declared (canonical-mtype (:mtype upload))
          path     (:path upload)
          sniffed  (detect-mtype path)]
      ;; Declared type outside the allowlist is rejected on its face,

@@ -39,7 +39,7 @@
    [tubax.core :as tubax]))
 
 (def accept-image-types
-  (str/join "," media/image-types))
+  (str/join "," media/uploadable-image-types))
 
 (defn- optimize
   [input]

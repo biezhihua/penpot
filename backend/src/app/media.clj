@@ -62,7 +62,7 @@
               ;; Fast fail on the declared header type and size; the
               ;; downloaded bytes are strictly verified after the write
               ;; (there is no file on disk yet to measure or sniff).
-              (when-not (contains? cm/image-types mtype)
+              (when-not (contains? cm/uploadable-image-types mtype)
                 (ex/raise :type :validation
                           :code :media-type-not-allowed
                           :hint "seems like you are uploading an invalid media object"))

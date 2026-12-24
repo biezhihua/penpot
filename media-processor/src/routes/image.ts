@@ -1,6 +1,6 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import { getUpload, getFileInput } from "../upload.js";
-import { getImageInfo, generateThumbnail } from "../services/image.js";
+import { getImageInfo, generateThumbnail, convertImage } from "../services/image.js";
 import { throwValidation } from "../services/errors.js";
 import { cleanupMiddleware } from "../middleware/cleanup.js";
 import type { ThumbnailParams } from "../types.js";
@@ -81,6 +81,32 @@ export function createImageRoutes(): IRouter {
 
         res.locals.opMeta = `size=${width}x${height}, fmt=${format}, mode=${mode}, q=${params.quality}`;
         const { data, mtype } = await generateThumbnail(input, params, signal);
+        res.setHeader("Content-Type", mtype);
+        res.send(data);
+      } catch (err) {
+        next(err);
+      } finally {
+        if (releaseQueue) releaseQueue();
+      }
+    }
+  );
+
+  router.post(
+    "/convert",
+    upload.single("file"),
+    cleanupMiddleware,
+    async (req: Request, res: Response, next: NextFunction) => {
+      const releaseQueue = (res as any).locals?.releaseQueue;
+      const signal = (req as any).abortController?.signal;
+      try {
+        if (!req.file) {
+          throwValidation("invalid-image", "No file uploaded");
+        }
+
+        const input = getFileInput(req.file!);
+        const format = (req.query.format as string) || "png";
+        res.locals.opMeta = `fmt=${format}`;
+        const { data, mtype } = await convertImage(input, format, signal);
         res.setHeader("Content-Type", mtype);
         res.send(data);
       } catch (err) {

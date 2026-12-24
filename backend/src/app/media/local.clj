@@ -196,6 +196,28 @@
                :size (fs/size path)
                :ts (ct/now))))))
 
+(def ^:private schema:convert-params
+  [:map {:title "ConvertParams"}
+   [:input validation/schema:input]
+   [:format [:enum :png]]])
+
+(def ^:private check-convert-params
+  (sm/check-fn schema:convert-params))
+
+(defmethod process :convert-image
+  [system params]
+  (let [{:keys [input format]} (check-convert-params params)
+        {:keys [path]} input
+        tmp (tmp/tempfile :prefix "penpot.media." :suffix (cm/format->extension format))]
+    ;; The extension of the output file selects the encoder; `-strip`
+    ;; drops metadata so nothing from the source container survives.
+    (exec-magick! system [(str path) "-strip" (str tmp)])
+    (assoc params
+           :format format
+           :mtype  (cm/format->mtype format)
+           :size   (fs/size tmp)
+           :data   tmp)))
+
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; FONTS
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

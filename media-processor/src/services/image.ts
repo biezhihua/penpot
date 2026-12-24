@@ -202,3 +202,49 @@ export async function generateThumbnail(
 
   return { data, mtype: FORMAT_MIMES[params.format] };
 }
+
+export async function convertImage(
+  input: FileInput,
+  format: string,
+  signal?: AbortSignal
+): Promise<{ data: Buffer; mtype: string }> {
+  if (signal?.aborted) {
+    throw new Error("Request cancelled");
+  }
+
+  const mtype = FORMAT_MIMES[format];
+  if (!mtype) {
+    throwValidation("invalid-image", `Unsupported target format: ${format}`);
+  }
+
+  const source = sharp(input);
+  let srcMeta;
+  try {
+    srcMeta = await source.metadata();
+  } catch (err) {
+    throwValidation("invalid-image", `Failed to decode image: ${(err as Error).message}`);
+  }
+
+  if (signal?.aborted) {
+    throw new Error("Request cancelled");
+  }
+
+  if (srcMeta.width == null || srcMeta.height == null) {
+    throwValidation("invalid-image", "Could not read source image dimensions");
+  }
+
+  validateImageDimensions(srcMeta.width, srcMeta.height);
+
+  let data: Buffer;
+  try {
+    data = await source.png().toBuffer();
+  } catch (err) {
+    throwValidation("invalid-image", `Failed to convert image: ${(err as Error).message}`);
+  }
+
+  if (signal?.aborted) {
+    throw new Error("Request cancelled");
+  }
+
+  return { data, mtype };
+}

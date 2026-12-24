@@ -60,6 +60,24 @@
       (t/is (pos? (:width info)))
       (t/is (pos? (:height info))))))
 
+(t/deftest convert-image-bmp-to-png
+  (t/testing "converts bmp input into a valid png"
+    (let [path      (th/tempfile "backend_tests/test_files/sample.bmp")
+          converted (media/run th/*system* {:cmd :convert-image
+                                            :input {:path path
+                                                    :mtype "image/bmp"}
+                                            :format :png})]
+      (t/is (= "image/png" (:mtype converted)))
+      (t/is (= :png (:format converted)))
+      (t/is (fs/exists? (:data converted)))
+      (t/is (pos? (:size converted)))
+      (let [info (media/run th/*system* {:cmd :info
+                                         :input {:path (:data converted)
+                                                 :mtype "image/png"}})]
+        (t/is (= "image/png" (:mtype info)))
+        (t/is (= 2 (:width info)))
+        (t/is (= 2 (:height info)))))))
+
 (t/deftest sanitize-svg-script-tag
   (t/testing "sanitize-svg removes script tags"
     (let [svg "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><script>alert('xss')</script><rect width=\"50\" height=\"50\"/></svg>"

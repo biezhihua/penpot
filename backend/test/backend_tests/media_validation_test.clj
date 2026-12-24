@@ -25,6 +25,22 @@
     (let [path   (th/tempfile "backend_tests/test_files/sample.jpg")
           upload {:filename "sample.jpg" :size 7923 :path path :mtype "image/jpeg"}]
       (t/is (= upload (media.v/check-media-type upload)))))
+  (t/testing "matching bmp passes through despite alias spellings"
+    (let [path   (th/tempfile "backend_tests/test_files/sample.bmp")
+          upload {:filename "sample.bmp" :size 1234 :path path :mtype "image/bmp"}]
+      (t/is (= upload (media.v/check-media-type upload)))))
+  (t/testing "declared x-ms-bmp alias passes through"
+    (let [path   (th/tempfile "backend_tests/test_files/sample.bmp")
+          upload {:filename "sample.bmp" :size 1234 :path path :mtype "image/x-ms-bmp"}]
+      (t/is (= upload (media.v/check-media-type upload)))))
+  (t/testing "bmp content declared as png is rejected"
+    (let [path   (th/tempfile "backend_tests/test_files/sample.bmp")
+          upload {:filename "sample.png" :size 1234 :path path :mtype "image/png"}
+          error  (try (media.v/check-media-type upload) nil
+                      (catch clojure.lang.ExceptionInfo e e))]
+      (t/is (some? error))
+      (t/is (th/ex-of-type? error :validation))
+      (t/is (th/ex-of-code? error :media-type-mismatch))))
   (t/testing "svg with prolog passes through"
     (let [path   (th/tempfile "backend_tests/test_files/sample2.svg")
           upload {:filename "sample.svg" :size 1234 :path path :mtype "image/svg+xml"}]

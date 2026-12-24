@@ -152,11 +152,12 @@
     (t/is (= (media/strip-image-extension "foo.jpg") "foo"))
     (t/is (= (media/strip-image-extension "foo.jpeg") "foo"))
     (t/is (= (media/strip-image-extension "foo.svg") "foo"))
-    (t/is (= (media/strip-image-extension "foo.gif") "foo")))
+    (t/is (= (media/strip-image-extension "foo.gif") "foo"))
+    (t/is (= (media/strip-image-extension "foo.bmp") "foo"))
+    (t/is (= (media/strip-image-extension "foo.dib") "foo")))
 
   (t/testing "does not remove extension for unsupported files"
-    (t/is (= (media/strip-image-extension "foo.txt") "foo.txt"))
-    (t/is (= (media/strip-image-extension "foo.bmp") "foo.bmp")))
+    (t/is (= (media/strip-image-extension "foo.txt") "foo.txt")))
 
   (t/testing "leaves filename intact when it has no extension"
     (t/is (= (media/strip-image-extension "README") "README"))))

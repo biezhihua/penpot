@@ -9,6 +9,7 @@
    [app.common.data :as d]
    [app.common.exceptions :as ex]
    [app.common.logging :as l]
+   [app.common.media :as cm]
    [app.common.schema :as sm]
    [app.common.time :as ct]
    [app.common.uuid :as uuid]
@@ -26,6 +27,7 @@
    [app.storage :as sto]
    [app.storage.tmp :as tmp]
    [app.util.services :as sv]
+   [cuerdas.core :as str]
    [datoteka.fs :as fs]
    [datoteka.io :as io])
   (:import
@@ -173,6 +175,45 @@
       :always
       (assoc ::image (process-main-image info)))))
 
+;; --- BMP upload normalization
+
+(defn- bmp-upload?
+  "True when the upload content declares a BMP mime variant. The
+  validation layer already normalized and allow-listed the declared
+  type; here we only need to tell BMP apart from the rest."
+  [content]
+  (let [mtype (some-> (:mtype content)
+                      (str/split #";" 2)
+                      (first)
+                      (str/trim)
+                      (str/lower))]
+    (contains? cm/bmp-image-types mtype)))
+
+(defn- bmp->png-name
+  "Renames a `.bmp`/`.dib` filename to `.png`; other names pass through."
+  [name]
+  (str/replace name #"(?i)\.(bmp|dib)$" ".png"))
+
+(defn- normalize-bmp-upload
+  "Converts BMP uploads to lossless PNG before processing, so the
+  stored media object, thumbnails and downstream consumers only ever
+  deal with the standard image formats. Returns an updated
+  `[content name]` pair; other media types pass through untouched."
+  [cfg content name]
+  (if (bmp-upload? content)
+    (let [converted (media/run cfg {:cmd :convert-image
+                                    :input content
+                                    :format :png})]
+      (l/dbg :hint "convert bmp upload to png"
+             :name name
+             :size (:size content))
+      [(-> content
+           (assoc :path (:data converted)
+                  :mtype "image/png"
+                  :size (:size converted)))
+       (bmp->png-name name)])
+    [content name]))
+
 (defn- create-file-media-object
   [{:keys [::sto/storage ::db/conn] :as cfg}
    {:keys [id file-id is-local name content from-url? from-chunks?]}]
@@ -185,7 +226,8 @@
                  from-chunks?
                  "chunks"
                  :else
-                 "direct")]
+                 "direct")
+        [content name] (normalize-bmp-upload cfg content name)]
 
     (l/dbg :hint "create file-media-object"
            :step "init"

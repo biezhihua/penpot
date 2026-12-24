@@ -247,6 +247,30 @@
   [system params]
   (thumbnail-request system params "crop"))
 
+(defmethod process :convert-image
+  [system params]
+  (let [{:keys [input format]} params
+        {:keys [path mtype]} (validation/check-input input)]
+    (when-not (= format :png)
+      (ex/raise :type :internal
+                :code :not-implemented
+                :hint (str "convert-image: unsupported target format " format)))
+    (let [resp (service-multipart-request system {:endpoint "api/image/convert"
+                                                  :path     path
+                                                  :mtype    mtype
+                                                  :query    {:format "png"}})
+          tmp  (tmp/tempfile :prefix "penpot.media." :suffix ".png")
+          body (:body resp)]
+      (try
+        (io/write* tmp body)
+        (finally
+          (.close body)))
+      (assoc params
+             :format :png
+             :mtype  "image/png"
+             :size   (fs/size tmp)
+             :data   tmp))))
+
 (defmethod process :generate-fonts
   [system {:keys [input]}]
   (let [source-mtype (or (some #(when (contains? input %) %) known-font-types)
