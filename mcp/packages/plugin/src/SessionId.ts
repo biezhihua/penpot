@@ -1,10 +1,18 @@
+import { sha256 } from "./sha256.ts";
+
 /** Short routing identifier for a Penpot session. */
 export class SessionId {
     private static readonly ALPHABET = "abcdefghijklmnopqrstuvwxyz234567";
 
     public static async forSession(penpotUserSessionId: string): Promise<string> {
         const input = new TextEncoder().encode(penpotUserSessionId);
-        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", input));
+        // crypto.subtle is restricted to secure contexts; Penpot instances served
+        // over plain HTTP on a LAN fall back to the bundled implementation.
+        const subtle = globalThis.crypto?.subtle;
+        const digest =
+            subtle && typeof subtle.digest === "function"
+                ? new Uint8Array(await subtle.digest("SHA-256", input))
+                : sha256(input);
         return SessionId.encode(digest);
     }
 
