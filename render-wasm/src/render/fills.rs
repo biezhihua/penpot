@@ -65,6 +65,37 @@ fn is_axis_aligned_image_rect(shape: &Shape) -> bool {
     )
 }
 
+/// Picks the sampling options for drawing an image at the current canvas
+/// scale. Upscaling (screen pixels per image pixel > 1) uses nearest-neighbor
+/// so enlarged screenshots and pixel art show their original pixels instead of
+/// blended ones; 1:1 and downscaling keep the default linear filtering.
+fn image_sampling_for_scale(
+    sampling: skia::SamplingOptions,
+    canvas: &skia::Canvas,
+    dest_rect: &crate::math::Rect,
+    src_rect: &crate::math::Rect,
+) -> skia::SamplingOptions {
+    let src_width = src_rect.width();
+    let src_height = src_rect.height();
+    if src_width <= 0.0 || src_height <= 0.0 {
+        return sampling;
+    }
+
+    let matrix = canvas.total_matrix();
+    let x_axis = matrix.map_vector((1.0, 0.0));
+    let y_axis = matrix.map_vector((0.0, 1.0));
+    let zoom_x = (x_axis.x * x_axis.x + x_axis.y * x_axis.y).sqrt();
+    let zoom_y = (y_axis.x * y_axis.x + y_axis.y * y_axis.y).sqrt();
+    let scale_x = zoom_x * dest_rect.width() / src_width;
+    let scale_y = zoom_y * dest_rect.height() / src_height;
+
+    if scale_x > 1.0 && scale_y > 1.0 {
+        skia::SamplingOptions::new(skia::FilterMode::Nearest, skia::MipmapMode::None)
+    } else {
+        sampling
+    }
+}
+
 fn draw_image_fill(
     render_state: &mut RenderState,
     shape: &Shape,
@@ -91,10 +122,15 @@ fn draw_image_fill(
     let size = image.dimensions();
     let canvas = render_state.surfaces.canvas_and_mark_dirty(surface_id);
     let container = &shape.selrect;
-    let sampling = get_resources().sampling_options;
 
     let dest_rect = get_image_dest_rect(container, image_fill);
     let src_rect = get_source_rect(size, &dest_rect, image_fill);
+    let sampling = image_sampling_for_scale(
+        get_resources().sampling_options,
+        canvas,
+        &dest_rect,
+        &src_rect,
+    );
     let needs_clip = image_fill.transform().is_some() || !is_axis_aligned_image_rect(shape);
 
     // `save_layer` is only required when a shape-level image filter (blur) must
